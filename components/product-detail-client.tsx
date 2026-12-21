@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -14,8 +14,9 @@ import {
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { ProductImage } from '@/components/product-image';
+import { fetchProductBySlugOrId } from '@/lib/firebase-service';
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
-import { addToCart } from '@/lib/store/store-slice';
+import { addToCart, upsertProduct } from '@/lib/store/store-slice';
 import { useToggleWishlistSync } from '@/lib/use-wishlist-sync';
 import { formatINR } from '@/lib/data';
 
@@ -39,8 +40,30 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
   const [selectedSizeIdx, setSelectedSizeIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [checkedSlug, setCheckedSlug] = useState<string | null>(null);
 
-  if (catalogLoading && !product) {
+  useEffect(() => {
+    if (product || catalogLoading || checkedSlug === slug) return;
+    let active = true;
+    fetchProductBySlugOrId(slug)
+      .then((found) => {
+        if (!active) return;
+        if (found) {
+          dispatch(upsertProduct(found));
+        }
+        setCheckedSlug(slug);
+      })
+      .catch(() => {
+        if (active) setCheckedSlug(slug);
+      });
+    return () => {
+      active = false;
+    };
+  }, [product, catalogLoading, checkedSlug, slug, dispatch]);
+
+  const isFetchingSingle = !product && !catalogLoading && checkedSlug !== slug;
+
+  if ((catalogLoading || isFetchingSingle) && !product) {
     return (
       <div className="min-h-screen flex flex-col">
         <SiteHeader />

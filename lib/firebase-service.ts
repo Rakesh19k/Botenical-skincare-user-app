@@ -5,15 +5,19 @@ import {
   collection,
   deleteDoc,
   doc,
+  documentId,
   getDoc,
   getDocs,
   limit,
   onSnapshot,
+  orderBy,
   query,
   setDoc,
+  startAfter,
   updateDoc,
   where,
   writeBatch,
+  type QueryDocumentSnapshot,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -146,6 +150,80 @@ export async function fetchCategories(): Promise<CategoryRecord[]> {
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'categories');
+  }
+}
+
+export const PRODUCTS_PAGE_SIZE = 10;
+
+export interface ProductsPageResult {
+  items: Product[];
+  lastDoc: QueryDocumentSnapshot | null;
+  hasMore: boolean;
+}
+
+// Keep non-serializable Firestore cursor outside Redux state
+let productsCursorDoc: QueryDocumentSnapshot | null = null;
+
+export function getProductsCursor(): QueryDocumentSnapshot | null {
+  return productsCursorDoc;
+}
+
+export function setProductsCursor(cursor: QueryDocumentSnapshot | null): void {
+  productsCursorDoc = cursor;
+}
+
+export function resetProductsCursor(): void {
+  productsCursorDoc = null;
+}
+
+export async function fetchProductsPage(
+  pageSize = PRODUCTS_PAGE_SIZE,
+  cursor: QueryDocumentSnapshot | null = null
+): Promise<ProductsPageResult> {
+  try {
+    const constraints = cursor
+      ? [orderBy(documentId()), startAfter(cursor), limit(pageSize + 1)]
+      : [orderBy(documentId()), limit(pageSize + 1)];
+    const q = query(collection(db, 'products'), ...constraints);
+    const snap = await getDocs(q);
+    const hasMore = snap.docs.length > pageSize;
+    const pageDocs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+    const items = pageDocs.map((d) =>
+      normalizeProduct(d.id, d.data() as Record<string, unknown>)
+    );
+    const lastDoc = pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : cursor;
+    return { items, lastDoc, hasMore };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'products');
+  }
+}
+
+export async function fetchProductBySlugOrId(
+  slugOrId: string
+): Promise<Product | null> {
+  const cleaned = slugOrId.trim();
+  if (!cleaned) return null;
+  try {
+    const byIdSnap = await getDoc(doc(db, 'products', cleaned));
+    if (byIdSnap.exists()) {
+      return normalizeProduct(
+        byIdSnap.id,
+        byIdSnap.data() as Record<string, unknown>
+      );
+    }
+    const bySlugQ = query(
+      collection(db, 'products'),
+      where('slug', '==', cleaned),
+      limit(1)
+    );
+    const slugSnap = await getDocs(bySlugQ);
+    if (!slugSnap.empty) {
+      const d = slugSnap.docs[0];
+      return normalizeProduct(d.id, d.data() as Record<string, unknown>);
+    }
+    return null;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `products/${cleaned}`);
   }
 }
 

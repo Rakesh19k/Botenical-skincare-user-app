@@ -28,6 +28,8 @@ export interface SkineaState {
   products: Product[];
   promoCodes: PromoCode[];
   catalogLoading: boolean;
+  catalogLoadingMore: boolean;
+  catalogHasMore: boolean;
   catalogError: string | null;
 
   authReady: boolean;
@@ -55,6 +57,8 @@ export const initialSkineaState: SkineaState = {
   products: [],
   promoCodes: [],
   catalogLoading: true,
+  catalogLoadingMore: false,
+  catalogHasMore: false,
   catalogError: null,
 
   authReady: false,
@@ -94,13 +98,51 @@ export const skineaSlice = createSlice({
     setProducts(state, action: PayloadAction<Product[]>) {
       state.products = action.payload;
       state.catalogLoading = false;
+      state.catalogLoadingMore = false;
       state.catalogError = null;
+    },
+    setInitialProductsPage(
+      state,
+      action: PayloadAction<{ items: Product[]; hasMore: boolean }>
+    ) {
+      state.products = action.payload.items;
+      state.catalogHasMore = action.payload.hasMore;
+      state.catalogLoading = false;
+      state.catalogLoadingMore = false;
+      state.catalogError = null;
+    },
+    setCatalogLoadingMore(state, action: PayloadAction<boolean>) {
+      state.catalogLoadingMore = action.payload;
+    },
+    appendProductsPage(
+      state,
+      action: PayloadAction<{ items: Product[]; hasMore: boolean }>
+    ) {
+      const existingIds = new Set(state.products.map((p) => p.id));
+      for (const item of action.payload.items) {
+        if (!existingIds.has(item.id)) {
+          state.products.push(item);
+          existingIds.add(item.id);
+        }
+      }
+      state.catalogHasMore = action.payload.hasMore;
+      state.catalogLoadingMore = false;
+      state.catalogError = null;
+    },
+    upsertProduct(state, action: PayloadAction<Product>) {
+      const idx = state.products.findIndex((p) => p.id === action.payload.id);
+      if (idx >= 0) {
+        state.products[idx] = action.payload;
+      } else {
+        state.products.push(action.payload);
+      }
     },
     setPromoCodes(state, action: PayloadAction<PromoCode[]>) {
       state.promoCodes = action.payload;
     },
     setCatalogError(state, action: PayloadAction<string>) {
       state.catalogLoading = false;
+      state.catalogLoadingMore = false;
       state.catalogError = action.payload;
     },
     setAuthReady(state, action: PayloadAction<boolean>) {
@@ -311,6 +353,10 @@ export const skineaSlice = createSlice({
 export const {
   setCategories,
   setProducts,
+  setInitialProductsPage,
+  setCatalogLoadingMore,
+  appendProductsPage,
+  upsertProduct,
   setPromoCodes,
   setCatalogError,
   setAuthReady,

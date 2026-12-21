@@ -9,13 +9,16 @@ import {
   fetchAddresses,
   fetchCart,
   fetchCategories,
+  fetchProductsPage,
   fetchPromoCodes,
+  PRODUCTS_PAGE_SIZE,
+  resetProductsCursor,
   saveCart,
+  setProductsCursor,
   subscribeToNotifications,
   subscribeToOrders,
   subscribeToOrderTracking,
   subscribeToPayments,
-  subscribeToProducts,
 } from '@/lib/firebase-service';
 import { makeStore, type AppStore } from '@/lib/store';
 import {
@@ -26,12 +29,12 @@ import {
   setCart,
   setCatalogError,
   setCategories,
+  setInitialProductsPage,
   setNotificationPrefs,
   setNotifications,
   setOrders,
   setOrderTracking,
   setPayments,
-  setProducts,
   setPromoCodes,
   setSkinProfileState,
   setThemeSilent,
@@ -108,24 +111,27 @@ function StoreEffects({ children }: { children: React.ReactNode }) {
         // Promo codes optional fallback
       });
 
-    let unsubProducts: (() => void) | undefined;
-    try {
-      unsubProducts = subscribeToProducts((prods) => {
-        if (active) dispatch(setProducts(prods));
-      });
-    } catch (err) {
-      if (active) {
+    resetProductsCursor();
+    fetchProductsPage(PRODUCTS_PAGE_SIZE, null)
+      .then((page) => {
+        if (!active) return;
+        setProductsCursor(page.lastDoc);
         dispatch(
-          setCatalogError(
-            err instanceof Error ? err.message : 'Unable to load products'
-          )
+          setInitialProductsPage({ items: page.items, hasMore: page.hasMore })
         );
-      }
-    }
+      })
+      .catch((err) => {
+        if (active) {
+          dispatch(
+            setCatalogError(
+              err instanceof Error ? err.message : 'Unable to load products'
+            )
+          );
+        }
+      });
 
     return () => {
       active = false;
-      unsubProducts?.();
     };
   }, [dispatch]);
 
