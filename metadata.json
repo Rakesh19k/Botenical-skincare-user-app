@@ -1,0 +1,6 @@
+{
+  "name": "SKINÉA",
+  "description": "Botanical skincare storefront with curated serums, moisturizers, cleansers, mineral SPF, checkout, and order tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
