@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'motion/react';
 import {
   Droplets,
   Flower2,
@@ -16,6 +15,7 @@ import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { MobileNav } from '@/components/mobile-nav';
 import { ProductImage } from '@/components/product-image';
+import { HeroCarousel } from '@/components/hero-carousel';
 import {
   fetchProductsPage,
   getProductsCursor,
@@ -159,55 +159,8 @@ export function StorefrontClient() {
 
       <main className="flex-1">
         <div className="max-w-[1264px] mx-auto px-3.5 md:px-6 py-4 md:py-7 flex flex-col gap-8 md:gap-12">
-          {/* Liquid Glass Hero Section */}
-          <motion.section
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="glass-panel grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-8 items-center rounded-3xl p-5 md:p-8"
-          >
-            <div className="lg:col-span-6 flex flex-col gap-4 md:gap-6">
-              <div className="flex flex-col gap-2.5">
-                <span className="font-label text-xs font-bold text-light-primary uppercase tracking-[0.12em]">
-                  Botanical Skincare
-                </span>
-                <h1 className="font-display text-[34px] leading-[40px] md:text-[50px] md:leading-[56px] font-semibold tracking-[-0.02em] text-light-on-surface text-balance">
-                  Good skin isn&apos;t a dream. It&apos;s a routine.
-                </h1>
-                <p className="font-body text-sm md:text-base leading-relaxed text-light-on-surface-variant max-w-prose text-pretty">
-                  Thoughtfully formulated botanical actives for daily barrier
-                  repair, calm hydration, and lasting clarity—crafted without
-                  synthetic fragrance.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 md:gap-4">
-                <a
-                  href="#catalog"
-                  className="glass-button-primary w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-full font-label text-sm font-bold hover:opacity-95 transition-opacity whitespace-nowrap"
-                >
-                  Shop bestsellers
-                </a>
-                <a
-                  href="#categories"
-                  className="glass-subtle hidden sm:inline-flex items-center justify-center px-6 py-3 rounded-full text-light-on-surface font-label text-sm font-bold hover:bg-light-surface-container-lowest transition-colors whitespace-nowrap"
-                >
-                  Explore categories
-                </a>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6">
-              <div className="relative rounded-2xl md:rounded-3xl overflow-hidden bg-light-surface-container border border-light-outline-variant aspect-[4/3] shadow-lg">
-                <ProductImage
-                  src="/images/hero_botanical_serum.jpg"
-                  alt="VERDÉA botanical dropper serum on travertine stone with olive leaves"
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  priority
-                  className="object-cover"
-                />
-              </div>
-            </div>
-          </motion.section>
+          {/* Auto-sliding Liquid Glass Hero Carousel */}
+          <HeroCarousel />
 
           {/* Shop by Category */}
           <section id="categories" className="flex flex-col gap-4 md:gap-6 scroll-mt-24">

@@ -1,8 +1,14 @@
 'use client';
 
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Leaf } from 'lucide-react';
+import {
+  fetchAndFitRemoteSvg,
+  getFittedSvgDataUri,
+  isRemoteSvgUrl,
+  isSvgDataUri,
+} from '@/lib/svg-label-fit';
 
 interface ProductImageProps {
   src: string;
@@ -20,6 +26,28 @@ export function ProductImage({
   priority = false,
 }: ProductImageProps) {
   const [failed, setFailed] = useState(false);
+  const [remoteFittedSrc, setRemoteFittedSrc] = useState<string | null>(null);
+
+  const inlineFittedSrc = useMemo(
+    () => (isSvgDataUri(src) ? getFittedSvgDataUri(src) : null),
+    [src]
+  );
+
+  useEffect(() => {
+    if (!isRemoteSvgUrl(src)) return;
+    let active = true;
+    fetchAndFitRemoteSvg(src).then((out) => {
+      if (active && out !== src) {
+        setRemoteFittedSrc(out);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [src]);
+
+  const resolvedSrc = inlineFittedSrc ?? remoteFittedSrc ?? src;
+  const isDataUri = resolvedSrc.startsWith('data:');
 
   if (failed) {
     return (
@@ -34,9 +62,10 @@ export function ProductImage({
 
   return (
     <Image
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       fill
+      unoptimized={isDataUri}
       sizes={sizes}
       priority={priority}
       referrerPolicy="no-referrer"
